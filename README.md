@@ -125,6 +125,42 @@ Section `[options]` : comment on cherche et où on écrit le résultat.
 
 Deux pièges du format TOML : les textes s'écrivent entre guillemets, et les nombres à virgule avec un point (`0.5`, et `1.0` plutôt que `1` pour un coefficient). Pour une expression régulière, on utilise des apostrophes (`'\d{4}'`), sinon il faut doubler les `\`.
 
+### Exemples d'utilisation
+
+Toutes ces commandes se lancent depuis le dossier du projet, sur le petit corpus `exemples/`.
+
+```bash
+# documents qui contiennent "python" ET une année, sous-dossiers compris
+python main.py exemples -r --mot python --regex "\d{4}" -o resultats.csv
+```
+
+Affiche un tableau du classement, puis `2 document(s) retenu(s) sur 14 analysé(s), résultats dans resultats.csv` (`cours.txt` et `accents.txt`, score 100).
+
+```bash
+# la recherche du fichier TOML, en gardant aussi les documents non retenus, sans affichage
+python main.py --config exemples/recherche.toml --tous --silencieux -o tous.csv
+```
+
+N'affiche rien ; `tous.csv` contient les 7 fichiers `.txt` avec une colonne `retenu` (`True` pour `cours.txt` et `accents.txt`).
+
+```bash
+# "python" OU un nom de fichier avec 4 chiffres, sauf les documents qui parlent de java,
+# avec les 2 premiers extraits de chaque document et un rapport HTML
+python main.py exemples -r --mot python --nom-regex "\d{4}" --sauf java --mode OU --extraits 2 --html rapport.html
+```
+
+Affiche le classement puis, sous chaque document, les passages où le motif apparaît, surlignés ; la même chose est enregistrée dans `rapport.html`.
+
+```bash
+# erreur d'utilisation : signalée avant de lire le moindre fichier
+python main.py exemples --regex "("
+echo $?          # sous Windows PowerShell : echo $LASTEXITCODE
+```
+
+Affiche `Erreur : expression régulière invalide : (` et le code de retour vaut 2.
+
+`python main.py --help` affiche la liste complète des options.
+
 ## Vue d'ensemble des fonctionnalités
 
 Les priorités donnent l'ordre de réalisation :
@@ -235,6 +271,7 @@ F11. Score de pertinence et classement.
    * la densité est plafonnée pour qu'un document qui répète un seul mot ne passe pas devant un document qui satisfait tous les critères
    * les coefficients 0,6 et 0,4 et le plafond de 20 sont réglables dans le fichier de configuration
    * classement par score décroissant ; à égalité, par nombre d'occurrences puis par nom, pour un ordre toujours identique
+   * exemple : deux critères, `python` (poids 2) et `\d{4}` (poids 1). Un document de 100 mots qui contient 3 fois « python » mais aucune année a une part pondérée de 2/3 et une densité de 3 × 1000 / 100 = 30, plafonnée à 20 : score = 100 × (0,6 × 2/3 + 0,4 × 1) = 80. S'il contenait aussi une année, il aurait 100
    * nécessite F2 et F10
 
 F12. Export CSV.
@@ -399,22 +436,25 @@ F18 à F21 seront attribuées selon les disponibilités, une fois P3 terminé.
 
 ## Avancement
 
-État au 23/11/2026. La commande `python main.py exemples -r --mot python -o resultats.csv` fonctionne de bout en bout.
+État au 28/11/2026. Toutes les commandes de la section [Exemples d'utilisation](#exemples-dutilisation) fonctionnent sur `exemples/`.
 
 | Fonctionnalité | État | Détail |
 |---|---|---|
-| F1 Ligne de commande | en partie | dossier, `-r`, `--mot` (répétable), `-o` ; restent les autres options, les messages d'erreur et les codes de retour |
-| F2 Fichier TOML | en partie | lecture du fichier, valeurs par défaut, erreur qui nomme la clé inconnue ou la valeur du mauvais type, avec doctests ; reste l'option `--config` dans `main.py` (F1) |
+| F1 Ligne de commande | fait | toutes les options du README avec `argparse` (corpus, critères répétables `--mot`, `--regex`, `--nom`, `--nom-regex`, `--sauf`, options de recherche, sorties), aide `--help` générée et rangée par groupes ; fusion ligne de commande > fichier TOML > valeurs par défaut ; erreurs (aucun corpus, dossier ou liste inexistant, aucun critère, expression régulière invalide, fichier TOML incorrect) signalées sur la sortie d'erreur **avant** la lecture du corpus ; codes de retour 0, 1 et 2 ; avec doctests |
+| F2 Fichier TOML | fait | lecture du fichier, valeurs par défaut, erreur qui nomme la clé inconnue ou la valeur du mauvais type, avec doctests ; option `--config` dans `main.py`, les critères de la ligne de commande s'ajoutent à ceux du fichier |
 | F3 Corpus par répertoire | fait | parcours, sous-répertoires, lecture UTF-8 puis latin-1, avertissement pour un dossier inaccessible, avec doctests |
-| F4 Corpus par liste | fait | lignes vides et commentaires `#` ignorés, chemins relatifs au fichier de liste, avertissement pour un chemin inexistant, doublons retirés, avec doctest ; reste l'option `--liste` dans `main.py` (F1) |
+| F4 Corpus par liste | fait | lignes vides et commentaires `#` ignorés, chemins relatifs au fichier de liste, avertissement pour un chemin inexistant, doublons retirés, avec doctest ; option `--liste` dans `main.py` |
 | F5 Filtres | fait | extensions sans tenir compte des majuscules, motif `*` sur le nom, expression régulière sur le nom, dossiers exclus, avec doctests |
 | F6 Chaîne exacte | fait | options casse, accents et mot entier, avec doctests |
-| F7 Expression régulière | fait | `chercher_regex` : positions des correspondances, option ignorer la casse, correspondances vides ignorées, erreur claire pour une expression invalide, avec doctests ; appelée par `appliquer_criteres` (F9) ; reste l'option `--regex` (F1) |
-| F8 Nom des fichiers | fait | `chercher_dans_nom` : chaîne ou expression régulière sur le nom du fichier seul (sans le dossier), option ignorer la casse, avec doctests ; appelée par `appliquer_criteres` (F9) ; reste l'option `--nom` (F1) |
+| F7 Expression régulière | fait | `chercher_regex` : positions des correspondances, option ignorer la casse, correspondances vides ignorées, erreur claire pour une expression invalide, avec doctests ; appelée par `appliquer_criteres` (F9) ; option `--regex`, expression vérifiée avant la lecture du corpus (F1) |
+| F8 Nom des fichiers | fait | `chercher_dans_nom` : chaîne ou expression régulière sur le nom du fichier seul (sans le dossier), option ignorer la casse, avec doctests ; appelée par `appliquer_criteres` (F9) ; options `--nom` et `--nom-regex` (F1) |
 | F9 Combinaison de critères | fait | critères de type `mot`, `regex` et `nom`, recherche approximative pour `mot` ; modes ET et OU et critères SAUF gérés dans `calculer_stats`, avec doctests |
-| F10 Statistiques | fait | occurrences par motif et au total, proportion du texte couverte (une zone couverte deux fois compte une fois), densité pour 1000 mots, critères satisfaits, avec doctests ; reste à transmettre les critères et les options depuis `main.py` |
-| F11 Score et classement | fait | score sur 100 avec coefficients et plafond de densité réglables dans le TOML, documents non retenus écartés, tri par score puis occurrences puis nom, avec doctests |
-| F12 Export CSV | en partie | une ligne par document dans l'ordre du classement, une colonne par statistique ; restent le BOM et l'option `--tous` dans `main.py` (`classer` la gère déjà) |
+| F10 Statistiques | fait | nombre de mots, occurrences par motif et au total, proportion du texte couverte (une zone couverte deux fois compte une fois, grâce au générateur `intervalles_fusionnes`), densité pour 1000 mots, critères satisfaits, document vide sans division par zéro, avec doctests ; `main.py` transmet les critères (poids, SAUF) et les options |
+| F11 Score et classement | fait | score sur 100 avec poids des critères, coefficients et plafond de densité réglables dans le TOML, documents non retenus écartés, tri par score puis occurrences puis nom, avec doctests |
+| F12 Export CSV | fait | une ligne par document dans l'ordre du classement ; colonnes : fichier, nombre de mots, une colonne par motif, total des occurrences, proportion, densité, critères satisfaits et total, score ; UTF-8 avec BOM (`utf-8-sig`) pour Excel ; `--tous` ajoute les documents non retenus et la colonne `retenu` ; avec doctests |
 | F13 Documents PDF et Word | fait | `.pdf` lus avec pypdf (texte de toutes les pages), `.docx` lus avec python-docx (paragraphes et tableaux), choix selon l'extension sans tenir compte des majuscules ; un PDF scanné ou un fichier abîmé est compté comme illisible avec un avertissement, et une bibliothèque absente n'arrête pas le programme ; avec doctests sur `exemples/cours.pdf`, `exemples/cours.docx` et `exemples/scan.pdf` |
-| F14 Recherche approximative | en partie | distance de Damerau-Levenshtein avec `rapidfuzz`, options casse et accents, motifs de moins de 4 lettres cherchés sans faute, avec doctests ; restent l'option `--approx` (F1) et la colonne séparée pour les occurrences approximatives (F10, F11) |
-| F15 à F21 | à faire | |
+| F14 Recherche approximative | en partie | distance de Damerau-Levenshtein avec `rapidfuzz`, options casse et accents, motifs de moins de 4 lettres cherchés sans faute, avec doctests ; option `--approx N` (F1) ; **pas fait** : la colonne séparée pour les occurrences approximatives, car il faudrait chercher chaque mot deux fois (exact puis approché) pour les distinguer ; une occurrence approximative compte donc comme une occurrence exacte dans F10 et F11 |
+| F15 Affichage terminal | fait | tableau en couleur avec `rich` (rang, fichier, score, occurrences, critères, densité), `--top N` (10 par défaut), `--extraits N` avec le motif surligné et 30 caractères de contexte (découpés par `extrait` de `recherche.py`), `--silencieux` ; sans `rich`, affichage en texte simple |
+| F16 Bilan global | pas fait | non commencé faute de temps : la priorité a été donnée au noyau et aux compléments P3 |
+| F17 Rapport HTML | fait | `--html rapport.html` : `rich` enregistre l'affichage de F15 (`record=True`) et l'écrit dans une page autonome avec `save_html` |
+| F18 à F21 | pas fait | non attribuées : le temps restant a été consacré à terminer et tester le noyau et P3 |
