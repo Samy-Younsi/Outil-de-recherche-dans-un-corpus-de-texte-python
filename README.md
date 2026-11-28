@@ -108,6 +108,7 @@ Sections `[[criteres]]` : un bloc par critère, à répéter autant de fois qu'i
 | `motif` | texte | obligatoire | ce qu'on cherche |
 | `poids` | nombre | `1` | importance du critère dans le score |
 | `exclu` | `true` / `false` | `false` | le document ne doit **pas** satisfaire ce critère |
+| `regex` | `true` / `false` | `false` | pour un critère `nom` seulement : le motif est une expression régulière |
 
 Section `[options]` : comment on cherche et où on écrit le résultat.
 

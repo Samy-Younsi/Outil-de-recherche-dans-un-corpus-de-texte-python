@@ -208,8 +208,8 @@ DEFAUTS = {
                 "mot_entier": False, "approx": 0, "sortie": "resultats.csv",
                 "coef_criteres": 0.6, "coef_densite": 0.4, "plafond_densite": 20},
 }
-DEFAUT_CRITERE = {"poids": 1, "exclu": False}
-CLES_CRITERE = ["type", "motif", "poids", "exclu"]
+DEFAUT_CRITERE = {"poids": 1, "exclu": False, "regex": False}
+CLES_CRITERE = ["type", "motif", "poids", "exclu", "regex"]
 TYPES = {
     "corpus": {"dossier": str, "liste": str, "recursif": bool,
             "extensions": list, "motif_nom": str, "regex_nom": str,
@@ -227,7 +227,7 @@ def charger_config(fichier_toml):
     >>> config["corpus"]["recursif"]
     True
     >>> config["criteres"][0]
-    {'poids': 2, 'exclu': False, 'type': 'mot', 'motif': 'python'}
+    {'poids': 2, 'exclu': False, 'regex': False, 'type': 'mot', 'motif': 'python'}
     >>> config["options"]["approx"]
     0
     >>> charger_config("exemples/erreur.toml")
