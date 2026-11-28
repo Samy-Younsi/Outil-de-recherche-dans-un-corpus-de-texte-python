@@ -390,7 +390,7 @@ La bibliothèque standard couvre le reste :
 | Membre | Fonctionnalités | Fichiers | Fonctions |
 |---|---|---|---|
 | Aya BEN-TCHICHIA | F2 (lecture du TOML), F3, F4, F5, F13, F16 | `corpus.py`, `bilan.py`, `exemples/`, `essais/` | `charger_config`, `corpus_depuis_repertoire`, `corpus_depuis_liste`, `filtrer`, `lire_fichier`, `lire_pdf`, `lire_docx` |
-| Samy YOUNSI | F6, F7, F8, F9, F14 | `recherche.py` | `normaliser`, `chercher_chaine`, `chercher_regex`, `chercher_dans_nom`, `appliquer_criteres` |
+| Samy YOUNSI | F6, F7, F8, F9, F14 | `recherche.py` | `normaliser`, `chercher_chaine`, `chercher_regex`, `chercher_dans_nom`, `chercher_approx`, `extrait`, `appliquer_criteres` |
 | Nawel SKENDRAOUI | F1, F10, F11, F12, F15, F17 | `main.py`, `stats.py`, `export.py` | `lire_arguments`, `main`, `intervalles_fusionnes`, `proportion_couverte`, `calculer_stats`, `calculer_score`, `cle_de_tri`, `classer`, `exporter_csv` |
 
 Chacun a écrit, testé (doctests) et poussé les fonctions de sa ligne avec son propre compte, ce que montre l'historique git. Chacun peut donc expliquer son propre code. Les fichiers partagés, comme la configuration utilisée par `main.py` et `stats.py`, ont été modifiés en accord avec le groupe.
@@ -409,11 +409,12 @@ F18 à F21 seront attribuées selon les disponibilités, une fois P3 terminé.
 | F4 Corpus par liste | fait | lignes vides et commentaires `#` ignorés, chemins relatifs au fichier de liste, avertissement pour un chemin inexistant, doublons retirés, avec doctest ; reste l'option `--liste` dans `main.py` (F1) |
 | F5 Filtres | fait | extensions sans tenir compte des majuscules, motif `*` sur le nom, expression régulière sur le nom, dossiers exclus, avec doctests |
 | F6 Chaîne exacte | fait | options casse, accents et mot entier, avec doctests |
-| F7 Expression régulière | fait | `chercher_regex` : positions des correspondances, option ignorer la casse, correspondances vides ignorées, erreur claire pour une expression invalide, avec doctests ; restent son appel dans `appliquer_criteres` (F9) et l'option `--regex` (F1) |
-| F8 Nom des fichiers | fait | `chercher_dans_nom` : chaîne ou expression régulière sur le nom du fichier seul (sans le dossier), option ignorer la casse, avec doctests ; restent son appel dans `appliquer_criteres` (F9) et l'option `--nom` (F1) |
-| F9 Combinaison de critères | en partie | plusieurs critères de type `mot` ; modes ET et OU et critères SAUF gérés dans `calculer_stats`, avec doctests ; restent les types `regex` et `nom` dans `appliquer_criteres` |
+| F7 Expression régulière | fait | `chercher_regex` : positions des correspondances, option ignorer la casse, correspondances vides ignorées, erreur claire pour une expression invalide, avec doctests ; appelée par `appliquer_criteres` (F9) ; reste l'option `--regex` (F1) |
+| F8 Nom des fichiers | fait | `chercher_dans_nom` : chaîne ou expression régulière sur le nom du fichier seul (sans le dossier), option ignorer la casse, avec doctests ; appelée par `appliquer_criteres` (F9) ; reste l'option `--nom` (F1) |
+| F9 Combinaison de critères | fait | critères de type `mot`, `regex` et `nom`, recherche approximative pour `mot` ; modes ET et OU et critères SAUF gérés dans `calculer_stats`, avec doctests |
 | F10 Statistiques | fait | occurrences par motif et au total, proportion du texte couverte (une zone couverte deux fois compte une fois), densité pour 1000 mots, critères satisfaits, avec doctests ; reste à transmettre les critères et les options depuis `main.py` |
 | F11 Score et classement | fait | score sur 100 avec coefficients et plafond de densité réglables dans le TOML, documents non retenus écartés, tri par score puis occurrences puis nom, avec doctests |
 | F12 Export CSV | en partie | une ligne par document dans l'ordre du classement, une colonne par statistique ; restent le BOM et l'option `--tous` dans `main.py` (`classer` la gère déjà) |
 | F13 Documents PDF et Word | fait | `.pdf` lus avec pypdf (texte de toutes les pages), `.docx` lus avec python-docx (paragraphes et tableaux), choix selon l'extension sans tenir compte des majuscules ; un PDF scanné ou un fichier abîmé est compté comme illisible avec un avertissement, et une bibliothèque absente n'arrête pas le programme ; avec doctests sur `exemples/cours.pdf`, `exemples/cours.docx` et `exemples/scan.pdf` |
-| F14 à F21 | à faire | |
+| F14 Recherche approximative | en partie | distance de Damerau-Levenshtein avec `rapidfuzz`, options casse et accents, motifs de moins de 4 lettres cherchés sans faute, avec doctests ; restent l'option `--approx` (F1) et la colonne séparée pour les occurrences approximatives (F10, F11) |
+| F15 à F21 | à faire | |
