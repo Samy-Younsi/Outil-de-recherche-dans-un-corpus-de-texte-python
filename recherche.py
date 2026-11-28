@@ -1,11 +1,13 @@
 """Module recherche : trouver les motifs dans le texte d'un document.
 
-Partie de Samy YOUNSI (fonctionnalités F6, F7, F8 et F9).
+Partie de Samy YOUNSI (fonctionnalités F6, F7, F8, F9 et F14).
 """
 
 import re
 import unicodedata
 from pathlib import Path
+
+from rapidfuzz.distance import DamerauLevenshtein
 
 
 def normaliser(texte, ignorer_casse=False, sans_accents=False):
@@ -94,25 +96,81 @@ def chercher_dans_nom(chemin, motif, regex=False, ignorer_casse=False):
     return normaliser(motif, ignorer_casse) in normaliser(nom, ignorer_casse)
 
 
-def appliquer_criteres(texte, chemin, criteres, options):
-    """Cherche chaque critère dans le texte et renvoie {motif: positions} (F9).
-    Pour l'instant seul le type "mot" est géré.
-    >>> criteres = [{"type": "mot", "motif": "python", "poids": 1, "exclu": False}]
-    >>> appliquer_criteres("Python, python !", "cours.txt", criteres, {"ignorer_casse": True})
-    {'python': [(0, 6), (8, 14)]}
+def chercher_approx(texte, mot, tolerance=1, ignorer_casse=False, sans_accents=False):
+    """Renvoie les positions des mots qui ressemblent au mot à tolerance fautes près (F14).
+    Une faute est une lettre en trop, en moins, remplacée ou inversée avec sa voisine.
+    >>> chercher_approx("Le pyhton et le pithon", "python", 1)
+    [(3, 9), (16, 22)]
+    >>> chercher_approx("la le les", "le", 1)
+    [(3, 5)]
+    >>> chercher_approx("PYTHON", "python", 1, ignorer_casse=True)
+    [(0, 6)]
     """
+    texte = normaliser(texte, ignorer_casse, sans_accents)
+    mot = normaliser(mot, ignorer_casse, sans_accents)
+
+    # mot trop court, on le cherche sans faute
+    if len(mot) < 4:
+        tolerance = 0
+
+    positions = []
+    for match in re.compile(r"\w+").finditer(texte):
+        if DamerauLevenshtein.distance(match.group(), mot) <= tolerance:
+            positions.append(match.span())
+    return positions
+
+
+def extrait(texte, debut, fin, contexte=30):
+    """Renvoie le morceau de texte autour d'un résultat, pour l'affichage (F15).
+    >>> extrait("Le cours de python est le meilleur", 12, 18, contexte=6)
+    'rs de python est l'
+    >>> extrait("python est simple", 0, 6, contexte=4)
+    'python est'
+    """
+    debut = debut - contexte
+    if debut < 0:
+        debut = 0
+    return texte[debut:fin + contexte]
+
+
+def appliquer_criteres(texte, chemin, criteres, options):
+    """Cherche chaque critère et renvoie {motif: positions} (F9).
+    Pour un critère de nom : [(0, 0)] si trouvé, [] sinon.
+    >>> criteres = [
+    ...     {"type": "mot", "motif": "python", "poids": 1, "exclu": False},
+    ...     {"type": "regex", "motif": r"\\d{4}", "poids": 1, "exclu": False},
+    ...     {"type": "nom", "motif": "cours", "poids": 1, "exclu": False},
+    ... ]
+    >>> appliquer_criteres("Python en 2026", "exemples/cours.txt", criteres, {"ignorer_casse": True})
+    {'python': [(0, 6)], '\\\\d{4}': [(10, 14)], 'cours': [(0, 0)]}
+    >>> criteres = [{"type": "mot", "motif": "python", "poids": 1, "exclu": False}]
+    >>> appliquer_criteres("pyhton", "cours.txt", criteres, {"approx": 1})
+    {'python': [(0, 6)]}
+    """
+    casse = options.get("ignorer_casse", False)
+    accents = options.get("sans_accents", False)
+    approx = options.get("approx", 0)
+
     resultats = {}
     for critere in criteres:
         motif = critere["motif"]
-        if critere["type"] == "mot":
+        if critere["type"] == "mot" and approx > 0:
+            resultats[motif] = chercher_approx(texte, motif, approx, casse, accents)
+        elif critere["type"] == "mot":
             resultats[motif] = chercher_chaine(
                 texte,
                 motif,
-                ignorer_casse=options.get("ignorer_casse", False),
-                sans_accents=options.get("sans_accents", False),
+                ignorer_casse=casse,
+                sans_accents=accents,
                 mot_entier=options.get("mot_entier", False),
             )
-        # regex et nom : prochaine étape
+        elif critere["type"] == "regex":
+            resultats[motif] = chercher_regex(texte, motif, casse)
+        elif critere["type"] == "nom":
+            if chercher_dans_nom(chemin, motif, critere.get("regex", False), casse):
+                resultats[motif] = [(0, 0)]
+            else:
+                resultats[motif] = []
     return resultats
 
 
@@ -121,8 +179,10 @@ if __name__ == "__main__":
     criteres = [
         {"type": "mot", "motif": "python", "poids": 2, "exclu": False},
         {"type": "mot", "motif": "cafe", "poids": 1, "exclu": False},
+        {"type": "regex", "motif": r"\d{4}", "poids": 1, "exclu": False},
+        {"type": "nom", "motif": "exemple", "poids": 1, "exclu": False},
     ]
     options = {"ignorer_casse": True, "sans_accents": True, "mot_entier": True}
-    print(appliquer_criteres(texte, "exemple.txt", criteres, options))
-    print(chercher_regex(texte, r"\d{4}"))
-    print(chercher_dans_nom("exemples/exemple.txt", "exemple"))
+    print(appliquer_criteres(texte, "exemples/exemple.txt", criteres, options))
+    print(chercher_approx("On apprend le pyhton", "python", 1))
+    print(extrait(texte, 37, 43, contexte=10))
